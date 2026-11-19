@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Immersion</title>
+    <link rel="stylesheet" href="../ui/base.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="../../icons/icon32.png" width="20" height="20" alt="" />
+        <span>Immersion</span>
+      </div>
+      <input type="checkbox" class="toggle" id="enabled" title="Turn Immersion on or off everywhere" aria-label="Immersion on" />
+    </header>
+
+    <section class="page">
+      <div class="segmented" role="radiogroup" aria-label="Show this page in">
+        <button type="button" role="radio" data-mode="target"></button>
+        <button type="button" role="radio" data-mode="native"></button>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+    </section>
+
+    <section class="fields">
+      <label class="field">
+        <span>I'm learning</span>
+        <select id="target"></select>
+      </label>
+      <label class="field">
+        <span>I speak</span>
+        <select id="native"></select>
+      </label>
+      <label class="field row">
+        <span>Pause on <b id="host">this site</b></span>
+        <input type="checkbox" class="toggle" id="paused" />
+      </label>
+    </section>
+
+    <footer>
+      <p class="tips">Hold <kbd id="peek-key">Shift</kbd> over text to peek · select text for grammar tips</p>
+      <button type="button" class="link" id="settings">Settings</button>
+    </footer>
+
+    <script src="../shared.js"></script>
+    <script src="../ui/pages.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

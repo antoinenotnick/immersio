@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Immersion",
+  "version": "1.0.0",
+  "description": "Learn a language while you browse: read pages in the language you're learning, peek at your own language when you need it, and get grammar tips on any sentence.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Immersion",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "src/background/background.js",
+    "type": "module"
+  },
+  "permissions": ["storage", "scripting"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["src/shared.js", "src/content/ui.js", "src/content/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "toggle-language": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "Switch the page between the language you're learning and your own"
+    }
+  }
+}

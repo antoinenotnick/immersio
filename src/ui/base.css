@@ -1,0 +1,103 @@
+/* Shared look for the popup and the options page. */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1d2030;
+  --muted: #667085;
+  --line: #e6e7ee;
+  --soft: #f5f6fa;
+  --accent: #4f46e5;
+  --accent-fg: #ffffff;
+  --accent-soft: #eef0ff;
+  --error: #b42318;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17181f;
+    --fg: #eceef4;
+    --muted: #9ca2b4;
+    --line: #2b2d39;
+    --soft: #20212b;
+    --accent: #8f8cff;
+    --accent-fg: #14142b;
+    --accent-soft: #26264a;
+    --error: #ff8a80;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  /* Set on body: Chrome gives extension pages a default body font-size of 75%. */
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+select,
+input[type="text"],
+input[type="password"] {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+select:focus-visible,
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+kbd {
+  font: 600 11px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--soft);
+  white-space: nowrap;
+}
+
+button.link {
+  all: unset;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+button.link:hover { text-decoration: underline; }
+
+/* <input type="checkbox" class="toggle"> renders as a switch */
+input.toggle {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--line);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+input.toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+input.toggle:checked { background: var(--accent); }
+input.toggle:checked::after { transform: translateX(14px); }
+input.toggle:disabled { opacity: 0.45; cursor: default; }

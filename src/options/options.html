@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Immersion settings</title>
+    <link rel="stylesheet" href="../ui/base.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <img src="../../icons/icon48.png" width="40" height="40" alt="" />
+        <div>
+          <h1>Immersion</h1>
+          <p>Read the web in the language you're learning.</p>
+        </div>
+        <span class="saved" id="saved" role="status" aria-live="polite"></span>
+      </header>
+
+      <section class="card how">
+        <h2>How it works</h2>
+        <ul>
+          <li>Pages you visit appear in the language you're learning.</li>
+          <li>Hold <kbd class="peek-key">Shift</kbd> over text to peek at it in your own language.</li>
+          <li>Select text to see its translation, then tap <b>Grammar tips</b> for a breakdown.</li>
+          <li>Press <kbd class="shortcut">Alt+Shift+L</kbd> to switch the whole page between languages.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Languages</h2>
+        <div class="grid">
+          <label class="field"><span>I'm learning</span><select id="target"></select></label>
+          <label class="field"><span>I speak</span><select id="native"></select></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Translation service</h2>
+        <p class="hint">Text from the pages you read is sent to this service to be translated.</p>
+        <div class="choices">
+          <label class="choice">
+            <input type="radio" name="provider" value="google" />
+            <span><b>Google Translate</b><small>Free, no setup needed.</small></span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="provider" value="deepl" />
+            <span><b>DeepL</b><small>Often more natural. Needs a DeepL API key (the free plan includes 500,000 characters a month).</small></span>
+          </label>
+        </div>
+        <label class="field" id="deepl-field">
+          <span>DeepL API key</span>
+          <input type="password" id="deeplKey" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx" />
+        </label>
+      </section>
+
+      <section class="card">
+        <h2>Grammar tips</h2>
+        <p class="hint">
+          Grammar tips are written by Claude. Create an API key at
+          <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>
+          and paste it here. Only the text you ask about, plus its paragraph for context, is sent.
+        </p>
+        <label class="field">
+          <span>Claude API key</span>
+          <input type="password" id="claudeKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" />
+        </label>
+        <label class="field">
+          <span>Model</span>
+          <select id="claudeModel"></select>
+        </label>
+        <p class="hint small">Keys are stored only in this browser and are sent only to the service they belong to.</p>
+      </section>
+
+      <section class="card">
+        <h2>Reading</h2>
+        <label class="row">
+          <span>Peek key<small>Hold it over text to see it in your other language.</small></span>
+          <select id="peekKey" class="compact">
+            <option value="Shift">Shift</option>
+            <option value="Alt">Alt</option>
+            <option value="Control">Ctrl</option>
+          </select>
+        </label>
+        <label class="row">
+          <span>Translate selected text<small>Show the translation card as soon as you select text. When off, select text and press the peek key.</small></span>
+          <input type="checkbox" class="toggle" id="selectPopup" />
+        </label>
+        <div class="row">
+          <span>Switch-language shortcut<small>Swaps the whole page between your two languages.</small></span>
+          <span class="shortcut-cell"><kbd class="shortcut">Alt+Shift+L</kbd><button type="button" class="link" id="change-shortcut">Change</button></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Paused sites</h2>
+        <ul class="sites" id="sites"></ul>
+        <p class="hint" id="no-sites">No paused sites. Pause a site from the toolbar button.</p>
+      </section>
+
+      <footer>
+        <button type="button" class="link" id="clear-cache">Clear saved translations</button>
+      </footer>
+    </main>
+
+    <script src="../shared.js"></script>
+    <script src="../ui/pages.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

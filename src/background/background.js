@@ -1,0 +1,83 @@
+// Service worker: talks to the translation and Claude APIs on behalf of pages,
+// handles the keyboard shortcut, and keeps the toolbar badge in sync.
+import '../shared.js';
+import * as cache from './cache.js';
+import { translate } from './translate.js';
+import { explainGrammar } from './grammar.js';
+
+const { LANGUAGES, normLang, getSettings, saveSettings } = globalThis.Immersion;
+
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason === 'install') {
+    const ui = normLang(chrome.i18n.getUILanguage());
+    const native = LANGUAGES.includes(ui) ? ui : 'en';
+    await saveSettings({ native, target: native === 'es' ? 'en' : 'es' });
+    chrome.runtime.openOptionsPage();
+  }
+  if (reason === 'install' || reason === 'update') injectIntoOpenTabs();
+});
+
+cache.trim();
+chrome.action.setBadgeTextColor?.({ color: '#ffffff' });
+
+/** Tabs that were open before install/update don't have the content script yet. */
+async function injectIntoOpenTabs() {
+  const [script] = chrome.runtime.getManifest().content_scripts;
+  const tabs = await chrome.tabs.query({ url: script.matches });
+  for (const tab of tabs) {
+    chrome.scripting.executeScript({ target: { tabId: tab.id }, files: script.js }).catch(() => {});
+  }
+}
+
+const handlers = {
+  async translate({ texts, to, from }) {
+    if (!Array.isArray(texts) || !texts.length) return [];
+    return translate(texts.map(String), String(to), from ? String(from) : '', await getSettings());
+  },
+
+  async explain({ text, context }) {
+    const s = await getSettings();
+    return explainGrammar({
+      text: String(text),
+      context: String(context || ''),
+      native: s.native,
+      target: s.target,
+      apiKey: s.claudeKey.trim(),
+      model: s.claudeModel,
+    });
+  },
+
+  pageState({ mode, lang }, sender) {
+    const tabId = sender.tab?.id;
+    if (tabId == null) return;
+    const text = mode === 'off' || !lang ? '' : lang.slice(0, 2).toUpperCase();
+    chrome.action.setBadgeText({ tabId, text }).catch(() => {});
+    chrome.action.setBadgeBackgroundColor({ tabId, color: mode === 'target' ? '#4f46e5' : '#64748b' }).catch(() => {});
+  },
+
+  openOptions() {
+    chrome.runtime.openOptionsPage();
+  },
+
+  clearCache() {
+    return cache.clear();
+  },
+};
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  const handler = handlers[msg?.type];
+  if (!handler || sender.id !== chrome.runtime.id) return false;
+  Promise.resolve()
+    .then(() => handler(msg, sender))
+    .then(
+      (result) => sendResponse({ ok: true, result }),
+      (err) => sendResponse({ ok: false, error: err?.message || String(err), code: err?.code }),
+    );
+  return true; // keep the channel open for the async response
+});
+
+chrome.commands.onCommand.addListener(async (command, tab) => {
+  if (command !== 'toggle-language') return;
+  const tabId = tab?.id ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
+  if (tabId != null) chrome.tabs.sendMessage(tabId, { type: 'toggle' }).catch(() => {});
+});

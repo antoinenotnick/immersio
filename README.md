@@ -1,97 +1,130 @@
+<div align="center">
+
+<img src="icons/icon128.png" width="96" height="96" alt="Immersion icon" />
+
 # Immersion
 
-A Chrome extension for passive language immersion. Pages you visit show up in the language you're learning, and your own language is always one key away.
+**Learn a language while you browse.**
 
-- **Immersed browsing**: page text is translated in place into your target language as it scrolls into view.
-- **Switch instantly**: press `Alt+Shift+L` (or use the toolbar popup) to flip the whole page between your target and native language.
-- **Peek**: hold `Shift` over any paragraph to see it in your native language without leaving the page.
-- **Select for meaning**: highlight text to get its translation in a small card.
-- **Grammar tips**: in that card, click **Grammar tips** for a breakdown of the grammar used in the sentence, with each rule highlighted where it's applied, plus key vocabulary. If the machine translation got something wrong, the tips say so.
+Read the web in the language you're learning, peek at your own language whenever you need it,<br />
+and get grammar tips on any sentence.
 
-All translation is done by an API (Google Translate or DeepL); grammar tips are written by an AI model from the service you choose (Gemini, Groq, OpenRouter, OpenAI or Claude). Nothing is hard-coded.
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-4f46e5)
+![Chrome](https://img.shields.io/badge/Chrome%20%2F%20Edge%20%2F%20Brave-supported-0d9488)
+![No build step](https://img.shields.io/badge/build-none%20needed-d97706)
+![45 languages](https://img.shields.io/badge/languages-45-db2777)
+
+<img src="docs/grammar.png" alt="An article translated into Spanish, with a selected sentence showing its English translation and color-coded grammar tips" width="820" />
+
+</div>
+
+## Features
+
+**🌍 Passive immersion.** Every page you visit is translated in place into the language you're learning. Only the text changes, so sites keep their layout and keep working. Text is translated as you scroll, and sentences that run across links or bold text are translated as whole sentences.
+
+**👀 Peek.** Hold <kbd>Shift</kbd> over any paragraph to see it in your own language, then let go and keep reading.
+
+<p align="center"><img src="docs/peek.png" alt="Holding Shift over a Spanish paragraph shows the original English above it" width="720" /></p>
+
+**✨ Grammar tips.** Select any text to see its translation. Click **Grammar tips** and an AI tutor explains the grammar used in that sentence: each rule is numbered and highlighted where it appears, with key vocabulary underneath. If the machine translation got something wrong, the tips point it out.
+
+**🔁 One-key switching.** Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to flip the whole page between your two languages instantly, with no extra requests.
+
+**🤖 Your choice of AI.** Grammar tips can come from Google Gemini, Groq or OpenRouter (all with free options), or from OpenAI or Anthropic Claude. The model list loads live from each service.
 
 ## Install
 
-1. Open `chrome://extensions` (works in Chrome, Edge, Brave and other Chromium browsers).
-2. Turn on **Developer mode**.
-3. Click **Load unpacked** and pick this folder.
+1. [Download this repository](https://github.com/antoinenotnick/immersion/archive/refs/heads/main.zip) and unzip it, or `git clone` it.
+2. Open `chrome://extensions` (works in Chrome, Edge, Brave and other Chromium browsers).
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and choose the project folder.
 
-The settings page opens on first install. Pick your languages, and pick an AI service for grammar tips and paste its API key.
+The settings page opens on first install. Pick the language you're learning and the language you speak, and you're set.
 
 ## Setup
 
-| What | Where to get it | Needed for |
+Translation works right away with Google Translate, no account needed. For grammar tips, add one AI key in **Settings → Grammar tips**:
+
+| Service | Cost | Get a key |
 | --- | --- | --- |
-| Nothing | | Translation with Google Translate (default) |
-| One AI key, any of these: | | Grammar tips |
-| • Google Gemini (free tier) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | |
-| • Groq (free tier) | [console.groq.com/keys](https://console.groq.com/keys) | |
-| • OpenRouter (free models) | [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) | |
-| • OpenAI (paid) | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | |
-| • Anthropic Claude (paid) | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) | |
-| DeepL API key (optional) | [deepl.com/pro-api](https://www.deepl.com/pro-api) (free plan: 500,000 characters/month) | More natural translations |
+| Google Gemini | Free tier | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| Groq | Free tier | [console.groq.com/keys](https://console.groq.com/keys) |
+| OpenRouter | Free models (up to 50 requests a day) | [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) |
+| OpenAI | Paid | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
+| Anthropic Claude | Paid | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) |
 
-Choose the AI service in Settings → Grammar tips. After you paste a key, the model list loads straight from that service (which also confirms the key works), so you can pick any model it offers. Defaults: Gemini 3.5 Flash-Lite, Groq `openai/gpt-oss-20b`, the first free OpenRouter model that supports JSON output, OpenAI `gpt-6.1-terra`, and Claude Opus 5.5.
+After you paste a key, the model list loads straight from that service, which also confirms the key works. If a free tier runs out, the card tells you which limit you hit and you can switch models or services in a few clicks.
 
-Free tiers have request limits. If one runs out, the card says which limit you hit (per minute, per day, or "no free quota for this model"), and a short per-minute Gemini limit is waited out automatically once. Switching models or services in Settings is the quickest fix.
+Prefer more natural translations? Switch the translation service to **DeepL** and add a [DeepL API key](https://www.deepl.com/pro-api) (the free plan includes 500,000 characters a month).
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/popup.png" alt="Toolbar popup with language switch, language pickers and a pause toggle" width="300" /><br /><sub>Toolbar popup</sub></td>
+    <td align="center"><img src="docs/settings.png" alt="Grammar tips settings with AI service, API key and model picker" width="480" /><br /><sub>Choosing an AI service</sub></td>
+  </tr>
+</table>
 
 ## Using it
 
 | Do this | To |
 | --- | --- |
-| Just browse | Read pages in your target language |
-| `Alt+Shift+L` | Switch the page between your two languages. Change the shortcut at `chrome://extensions/shortcuts` |
-| Hold `Shift` over text | Peek at that paragraph in your other language. The key can be changed to Alt or Ctrl |
-| Select text | See its translation; click **Grammar tips** for a breakdown |
-| `Esc` | Close the card |
-| Toolbar button | Switch languages, change them, or pause Immersion on the current site |
+| Just browse | Read pages in the language you're learning |
+| Hold <kbd>Shift</kbd> over text | Peek at that paragraph in your own language (Alt or Ctrl also available) |
+| Select text | See its translation, then click **Grammar tips** for a breakdown |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Switch the whole page between your two languages |
+| <kbd>Esc</kbd> | Close the card |
+| Toolbar button | Switch languages, change them, or pause Immersion on a site |
+
+You can change the shortcut at `chrome://extensions/shortcuts`.
 
 ## Privacy
 
 - Visible page text is sent to the translation service you choose (Google Translate or DeepL).
-- Only text you ask grammar tips for, plus its surrounding paragraph, is sent to the AI service you chose. Free tiers (Gemini in particular) may use what you send to improve their products.
-- API keys are stored in this browser only (`chrome.storage.local`) and sent only to their own service.
-- Translations and tips are cached locally (IndexedDB) to avoid repeat requests. Clear them in Settings.
-- Pause Immersion on sites you don't want translated (banking, email, work tools) from the toolbar popup.
+- Only the text you ask grammar tips for, plus its paragraph for context, is sent to the AI service you choose. Free tiers (Gemini in particular) may use requests to improve their products.
+- API keys stay in your browser (`chrome.storage.local`) and are sent only to the service they belong to.
+- Translations and tips are cached locally to avoid repeat requests. You can clear them in Settings.
+- Pause Immersion on any site you don't want translated, like banking or email.
 
-## How it's built
+## How it works
 
-No build step is needed to run the extension. It's plain Manifest V3 JavaScript.
+Immersion is plain Manifest V3 JavaScript with no build step.
 
 ```
 manifest.json
 src/
-  shared.js              settings + language helpers (used everywhere)
+  shared.js              settings, language list, AI service list
   background/
-    background.js        service worker: message routing, shortcut, badge
-    translate.js         Google Translate / DeepL providers
-    grammar.js           grammar-tip prompt, schema, cache
-    ai.js                AI services: Gemini, Groq, OpenRouter, OpenAI, Claude (+ live model lists)
+    background.js        service worker: messages, shortcut, toolbar badge
+    translate.js         Google Translate and DeepL
+    grammar.js           grammar-tip prompt, JSON schema, cache
+    ai.js                Gemini, Groq, OpenRouter, OpenAI and Claude, plus live model lists
     cache.js             IndexedDB cache
   content/
-    content.js           in-page translation, language switching, peek, selection card
-    ui.js                peek tooltip, card and toast (shadow DOM)
+    content.js           in-page translation, switching, peek, selection card
+    ui.js                peek tooltip, card and toast (isolated in a shadow root)
   popup/                 toolbar popup
   options/               settings page
-  ui/                    shared styles/helpers for popup and settings
+  ui/                    shared styles for the popup and settings
   vendor/anthropic.js    bundled official Anthropic SDK (used for Claude)
 icons/
+docs/                    screenshots
 ```
 
-Only text nodes are changed, never the page's markup, so sites keep working, and each node remembers its original text so switching back is instant. Text is translated lazily as it nears the viewport, which keeps API usage low on long pages. A sentence split across links or formatting (`Read <a>the guide</a> first.`) is sent as one marked-up string, so it's translated as a whole sentence, and each piece goes back into its own node.
+- **Only text nodes change.** Each translated node remembers its original text, so switching back is instant and costs nothing.
+- **Lazy translation.** Text is translated as it nears the viewport, which keeps API use low on long pages.
+- **Whole sentences.** A sentence split across inline elements (`Read <a>the guide</a> first.`) is sent as one marked-up string and mapped back piece by piece, so links stay where they belong.
+- **Structured tips.** Every AI service is asked for JSON that matches one schema, so the card looks the same whichever model wrote it.
 
-### Rebuilding the bundled SDK
+To update the bundled Anthropic SDK:
 
-`src/vendor/anthropic.js` is the official `@anthropic-ai/sdk` bundled for the browser. To update it:
-
-```
+```bash
 npm install
 npm run build:vendor
 ```
 
 ## Limitations
 
-- If the translation service reorders the pieces of a sentence that spans several links, that one sentence falls back to piece-by-piece translation.
-- Google Translate is used through its free public endpoint. It may rate-limit heavy use; switch to DeepL if that happens.
+- If a translation service reorders the pieces of a sentence that spans several links, that one sentence is translated piece by piece instead.
+- Google Translate is used through its free public endpoint and may slow down with heavy use. DeepL is the fix.
 - Text in attributes (placeholders, tooltips, image alt text), iframes and closed shadow DOM isn't translated.
-- Grammar tips explain the machine-translated text. They point out unnatural phrasing when they spot it, but the translation itself can still be imperfect.
+- Grammar tips explain machine-translated text. They flag unnatural phrasing when they spot it, but the translation itself can still be imperfect.

@@ -43,7 +43,7 @@
     $('aiKey').placeholder = info.keyHint;
     $('aiKey').value = settings[info.keyName] || '';
     $('ai-key-link').href = info.keyUrl;
-    $('ai-key-link').textContent = `Get a ${info.label} key`;
+    $('ai-key-link').textContent = `Get a key from ${info.label}`;
     $('ai-note').textContent = info.note;
     loadModels();
   }

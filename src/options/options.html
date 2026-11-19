@@ -58,19 +58,22 @@
       <section class="card">
         <h2>Grammar tips</h2>
         <p class="hint">
-          Grammar tips are written by Claude. Create an API key at
-          <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>
+          Grammar tips are written by Google's Gemini on its free tier. Create a free API key at
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>
           and paste it here. Only the text you ask about, plus its paragraph for context, is sent.
         </p>
         <label class="field">
-          <span>Claude API key</span>
-          <input type="password" id="claudeKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" />
+          <span>Gemini API key</span>
+          <input type="password" id="geminiKey" autocomplete="off" spellcheck="false" placeholder="AIza…" />
         </label>
         <label class="field">
           <span>Model</span>
-          <select id="claudeModel"></select>
+          <select id="geminiModel"></select>
         </label>
-        <p class="hint small">Keys are stored only in this browser and are sent only to the service they belong to.</p>
+        <p class="hint small">
+          On the free tier, Google may use what you send to improve its products, and there's a daily request limit.
+          Keys are stored only in this browser and are sent only to the service they belong to.
+        </p>
       </section>
 
       <section class="card">

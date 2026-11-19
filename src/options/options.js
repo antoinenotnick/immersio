@@ -27,7 +27,7 @@
     $('deepl-field').hidden = settings.provider !== 'deepl';
     $('peekKey').value = settings.peekKey;
     $('selectPopup').checked = settings.selectPopup;
-    $('claudeModel').value = settings.claudeModel;
+    $('geminiModel').value = settings.geminiModel;
     for (const el of document.querySelectorAll('.peek-key')) el.textContent = P.keyLabel(settings.peekKey);
     renderSites();
   }
@@ -50,10 +50,10 @@
 
   async function init() {
     settings = await I.getSettings();
-    $('claudeModel').replaceChildren(...I.MODELS.map((m) => new Option(m.label, m.id)));
+    $('geminiModel').replaceChildren(...I.MODELS.map((m) => new Option(m.label, m.id)));
     for (const option of $('peekKey').options) option.textContent = P.keyLabel(option.value);
     $('deeplKey').value = settings.deeplKey;
-    $('claudeKey').value = settings.claudeKey;
+    $('geminiKey').value = settings.geminiKey;
     render();
 
     const shortcut = await P.toggleShortcut();
@@ -72,13 +72,13 @@
         if (e.target.value === 'deepl' && !settings.deeplKey) $('deeplKey').focus();
       });
     }
-    for (const id of ['deeplKey', 'claudeKey']) {
+    for (const id of ['deeplKey', 'geminiKey']) {
       $(id).addEventListener('input', (e) => {
         clearTimeout(typingTimers[id]);
         typingTimers[id] = setTimeout(() => save({ [id]: e.target.value.trim() }), 400);
       });
     }
-    $('claudeModel').addEventListener('change', (e) => save({ claudeModel: e.target.value }));
+    $('geminiModel').addEventListener('change', (e) => save({ geminiModel: e.target.value }));
     $('peekKey').addEventListener('change', async (e) => {
       await save({ peekKey: e.target.value });
       render();

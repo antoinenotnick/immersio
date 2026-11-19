@@ -1,12 +1,11 @@
-// Grammar tips for a highlighted sentence, written by Claude via the official Anthropic SDK.
+// Grammar tips for a highlighted sentence, written by Google's Gemini (free tier) over its REST API.
 import '../shared.js';
-import Anthropic from '../vendor/anthropic.js';
 import * as cache from './cache.js';
 
 const { langName } = globalThis.Immersion;
 
-// Models that support server-side refusal fallbacks (Haiku has none).
-const FALLBACK_MODELS = new Set(['claude-opus-5-5', 'claude-sonnet-5-5']);
+const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+const TIMEOUT_MS = 60_000;
 
 const SCHEMA = {
   type: 'object',
@@ -63,43 +62,36 @@ function userPrompt(text, context) {
 /** Resolves to { points: [{ snippet, title, explanation }], vocabulary: [{ term, meaning }] }. */
 export async function explainGrammar({ text, context, native, target, apiKey, model }) {
   if (!apiKey) {
-    throw Object.assign(new Error('Add a Claude API key in Settings to get grammar tips.'), { code: 'NO_KEY' });
+    throw Object.assign(new Error('Add a free Gemini API key in Settings to get grammar tips.'), { code: 'NO_KEY' });
   }
-  const key = `g|${model}|${native}|${target}|${text}|${context}`;
+  const key = `g|gemini|${model}|${native}|${target}|${text}|${context}`;
   const [hit] = await cache.getMany([key]);
   if (hit) return hit;
 
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 90_000 });
-  const params = {
+  const body = {
     model,
-    max_tokens: 16000,
-    system: systemPrompt(langName(native, 'en'), langName(target, 'en')),
-    messages: [{ role: 'user', content: userPrompt(text, context) }],
-    // Low effort keeps the tip snappy; the schema guarantees parseable JSON.
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+    system_instruction: systemPrompt(langName(native, 'en'), langName(target, 'en')),
+    input: userPrompt(text, context),
+    response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
+    generation_config: { thinking_level: 'low' }, // keep the tip snappy
+    store: false, // don't keep the conversation on Google's side
   };
 
-  let response;
-  try {
-    response = FALLBACK_MODELS.has(model)
-      ? await client.beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' })
-      : await client.messages.create(params);
-  } catch (err) {
-    throw friendlyError(err, model);
+  let { res, data } = await send(body, apiKey);
+  if (res.status === 400 && errorReason(data) !== 'API_KEY_INVALID') {
+    delete body.generation_config; // some models don't take a thinking level: retry with defaults
+    ({ res, data } = await send(body, apiKey));
   }
-
-  if (response.stop_reason === 'refusal') {
-    throw new Error('Claude declined to explain this text. Try selecting a different sentence.');
-  }
-  if (response.stop_reason === 'max_tokens') {
+  if (!res.ok) throw friendlyError(res.status, data, model);
+  if (['incomplete', 'budget_exceeded', 'requires_continuation'].includes(data?.status)) {
     throw new Error('The explanation was cut short. Try selecting less text.');
   }
-  const block = response.content.find((b) => b.type === 'text');
+
   let parsed;
   try {
-    parsed = JSON.parse(block?.text ?? '');
+    parsed = JSON.parse(outputText(data));
   } catch {
-    throw new Error("Claude's answer couldn't be read. Please try again.");
+    throw new Error("Gemini didn't return an explanation for this text. Try selecting a different sentence.");
   }
   const result = {
     points: Array.isArray(parsed.points) ? parsed.points : [],
@@ -109,13 +101,51 @@ export async function explainGrammar({ text, context, native, target, apiKey, mo
   return result;
 }
 
-function friendlyError(err, model) {
-  if (err instanceof Anthropic.AuthenticationError) return new Error('Your Claude API key was rejected. Check it in Settings.');
-  if (err instanceof Anthropic.PermissionDeniedError) return new Error("Your Claude API key isn't allowed to do this. Check your Anthropic account.");
-  if (err instanceof Anthropic.NotFoundError) return new Error(`${model} isn't available for your API key. Pick another model in Settings.`);
-  if (err instanceof Anthropic.RateLimitError) return new Error('Too many requests to Claude right now. Try again in a moment.');
-  if (err instanceof Anthropic.BadRequestError) return new Error(`Claude couldn't process this request: ${err.message}`);
-  if (err instanceof Anthropic.APIConnectionError) return new Error("Couldn't reach Claude. Check your internet connection.");
-  if (err instanceof Anthropic.APIError) return new Error(`Claude returned an error (${err.status ?? 'unknown'}). Try again in a moment.`);
-  return err;
+async function send(body, apiKey) {
+  let res;
+  try {
+    res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (err) {
+    throw new Error(
+      err?.name === 'TimeoutError' ? 'Gemini took too long to answer. Try again.' : "Couldn't reach Gemini. Check your internet connection.",
+    );
+  }
+  const data = await res.json().catch(() => null);
+  return { res, data };
+}
+
+/** The model's text: every text block in the model output after the last user input. */
+function outputText(data) {
+  if (typeof data?.output_text === 'string') return data.output_text;
+  const steps = Array.isArray(data?.steps) ? data.steps : [];
+  const parts = [];
+  for (let i = steps.length - 1; i >= 0 && steps[i].type !== 'user_input'; i--) {
+    if (steps[i].type !== 'model_output') continue;
+    const texts = (steps[i].content || []).filter((c) => c.type === 'text').map((c) => c.text ?? '');
+    parts.unshift(...texts);
+  }
+  return parts.join('');
+}
+
+// Errors arrive as { error } or [{ error }].
+const errorOf = (data) => (Array.isArray(data) ? data[0] : data)?.error;
+const errorReason = (data) => errorOf(data)?.details?.find((d) => d.reason)?.reason;
+
+function friendlyError(status, data, model) {
+  const message = errorOf(data)?.message || `HTTP ${status}`;
+  if (errorReason(data) === 'API_KEY_INVALID' || status === 401 || status === 403) {
+    return new Error('Google rejected your Gemini API key. Check it in Settings.');
+  }
+  if (status === 429) {
+    return new Error("You've reached Gemini's free-tier limit. Wait a minute and try again (daily limits reset at midnight Pacific time).");
+  }
+  if (status === 404) return new Error(`${model} isn't available for your API key. Pick another model in Settings.`);
+  if (status === 400) return new Error(`Gemini couldn't process this request: ${message}`);
+  if (status >= 500) return new Error('Gemini is having trouble right now. Try again in a moment.');
+  return new Error(`Gemini returned an error: ${message}`);
 }

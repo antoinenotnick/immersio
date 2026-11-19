@@ -1,4 +1,4 @@
-// Service worker: talks to the translation and Claude APIs on behalf of pages,
+// Service worker: talks to the translation and Gemini APIs on behalf of pages,
 // handles the keyboard shortcut, and keeps the toolbar badge in sync.
 import '../shared.js';
 import * as cache from './cache.js';
@@ -42,8 +42,8 @@ const handlers = {
       context: String(context || ''),
       native: s.native,
       target: s.target,
-      apiKey: s.claudeKey.trim(),
-      model: s.claudeModel,
+      apiKey: s.geminiKey.trim(),
+      model: s.geminiModel,
     });
   },
 

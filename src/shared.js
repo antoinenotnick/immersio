@@ -12,10 +12,10 @@
     'ru', 'sk', 'sl', 'sr', 'sv', 'sw', 'ta', 'th', 'tl', 'tr', 'uk', 'ur', 'vi', 'zh-CN', 'zh-TW',
   ];
 
+  // Gemini models with a free tier. "latest" is Google's alias for its newest Flash model.
   const MODELS = [
-    { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (most thorough)' },
-    { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (faster)' },
-    { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (fastest, lowest cost)' },
+    { id: 'gemini-flash-latest', label: 'Gemini Flash, latest (recommended)' },
+    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (fastest)' },
   ];
 
   const DEFAULTS = {
@@ -24,8 +24,8 @@
     target: 'es',
     provider: 'google', // 'google' | 'deepl'
     deeplKey: '',
-    claudeKey: '',
-    claudeModel: MODELS[0].id,
+    geminiKey: '',
+    geminiModel: MODELS[0].id,
     peekKey: 'Shift', // 'Shift' | 'Alt' | 'Control'
     selectPopup: true, // show the translation card as soon as text is selected
     pausedSites: [], // hostnames where Immersion stays off

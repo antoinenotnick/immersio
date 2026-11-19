@@ -27,9 +27,72 @@
     $('deepl-field').hidden = settings.provider !== 'deepl';
     $('peekKey').value = settings.peekKey;
     $('selectPopup').checked = settings.selectPopup;
-    $('geminiModel').value = settings.geminiModel;
     for (const el of document.querySelectorAll('.peek-key')) el.textContent = P.keyLabel(settings.peekKey);
     renderSites();
+  }
+
+  // ---- Grammar tips: AI service, key and model ----
+
+  let modelsSeq = 0;
+  const aiInfo = () => I.AI_PROVIDERS[settings.aiProvider] || I.AI_PROVIDERS.gemini;
+
+  function renderAi() {
+    const info = aiInfo();
+    $('aiProvider').value = settings.aiProvider;
+    $('ai-key-label').textContent = `${info.label} API key`;
+    $('aiKey').placeholder = info.keyHint;
+    $('aiKey').value = settings[info.keyName] || '';
+    $('ai-key-link').href = info.keyUrl;
+    $('ai-key-link').textContent = `Get a ${info.label} key`;
+    $('ai-note').textContent = info.note;
+    loadModels();
+  }
+
+  function setStatus(text, isError = false) {
+    $('ai-status').textContent = text;
+    $('ai-status').classList.toggle('error', isError);
+  }
+
+  /** Fill the model list from the service itself (this also shows whether the key works). */
+  async function loadModels() {
+    const seq = ++modelsSeq;
+    const provider = settings.aiProvider;
+    const info = aiInfo();
+    const hasKey = !!(settings[info.keyName] || '').trim();
+    fillModels(info.models.map((id) => ({ id, free: false })));
+    if (!hasKey && provider !== 'openrouter') {
+      setStatus(`Add your ${info.label} key to load its full model list.`);
+      return;
+    }
+    setStatus('Loading models…');
+    const res = await chrome.runtime.sendMessage({ type: 'listModels', provider }).catch((err) => ({ ok: false, error: err.message }));
+    if (seq !== modelsSeq) return;
+    if (!res?.ok) {
+      setStatus(res?.error || 'Could not load models.', true);
+      return;
+    }
+    const live = res.result;
+    if (!live.length) {
+      setStatus(`${info.label} didn't list any models.`, true);
+      return;
+    }
+    // Suggested models first (when the service actually offers them), then everything else.
+    const byId = new Map(live.map((m) => [m.id, m]));
+    const ordered = [...info.models.filter((id) => byId.has(id)).map((id) => byId.get(id)), ...live.filter((m) => !info.models.includes(m.id))];
+    fillModels(ordered);
+    const free = live.filter((m) => m.free).length;
+    setStatus(
+      hasKey
+        ? `✓ Key works · ${live.length} models${free ? `, ${free} free` : ''}`
+        : `${live.length} models${free ? `, ${free} free` : ''} · add your key to use them`,
+    );
+  }
+
+  function fillModels(models) {
+    const chosen = settings.aiModels?.[settings.aiProvider];
+    const list = chosen && !models.some((m) => m.id === chosen) ? [{ id: chosen, free: false }, ...models] : models;
+    $('aiModel').replaceChildren(...list.map((m) => new Option(m.free ? `${m.id} (free)` : m.id, m.id)));
+    if (chosen) $('aiModel').value = chosen;
   }
 
   function renderSites() {
@@ -50,11 +113,13 @@
 
   async function init() {
     settings = await I.getSettings();
-    $('geminiModel').replaceChildren(...I.MODELS.map((m) => new Option(m.label, m.id)));
+    $('aiProvider').replaceChildren(
+      ...Object.entries(I.AI_PROVIDERS).map(([id, p]) => new Option(`${p.label} (${p.cost})`, id)),
+    );
     for (const option of $('peekKey').options) option.textContent = P.keyLabel(option.value);
     $('deeplKey').value = settings.deeplKey;
-    $('geminiKey').value = settings.geminiKey;
     render();
+    renderAi();
 
     const shortcut = await P.toggleShortcut();
     for (const el of document.querySelectorAll('.shortcut')) el.textContent = shortcut || 'Not set';
@@ -72,13 +137,25 @@
         if (e.target.value === 'deepl' && !settings.deeplKey) $('deeplKey').focus();
       });
     }
-    for (const id of ['deeplKey', 'geminiKey']) {
-      $(id).addEventListener('input', (e) => {
-        clearTimeout(typingTimers[id]);
-        typingTimers[id] = setTimeout(() => save({ [id]: e.target.value.trim() }), 400);
-      });
-    }
-    $('geminiModel').addEventListener('change', (e) => save({ geminiModel: e.target.value }));
+    $('deeplKey').addEventListener('input', (e) => {
+      clearTimeout(typingTimers.deepl);
+      typingTimers.deepl = setTimeout(() => save({ deeplKey: e.target.value.trim() }), 400);
+    });
+    $('aiProvider').addEventListener('change', async (e) => {
+      await save({ aiProvider: e.target.value });
+      renderAi();
+    });
+    $('aiKey').addEventListener('input', (e) => {
+      const { keyName } = aiInfo();
+      clearTimeout(typingTimers.ai);
+      typingTimers.ai = setTimeout(async () => {
+        await save({ [keyName]: e.target.value.trim() });
+        loadModels();
+      }, 500);
+    });
+    $('aiModel').addEventListener('change', (e) =>
+      save({ aiModels: { ...settings.aiModels, [settings.aiProvider]: e.target.value } }),
+    );
     $('peekKey').addEventListener('change', async (e) => {
       await save({ peekKey: e.target.value });
       render();

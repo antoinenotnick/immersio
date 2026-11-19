@@ -1,11 +1,12 @@
-// Service worker: talks to the translation and Gemini APIs on behalf of pages,
+// Service worker: talks to the translation and AI services on behalf of pages,
 // handles the keyboard shortcut, and keeps the toolbar badge in sync.
 import '../shared.js';
 import * as cache from './cache.js';
 import { translate } from './translate.js';
 import { explainGrammar } from './grammar.js';
+import { listModels } from './ai.js';
 
-const { LANGUAGES, normLang, getSettings, saveSettings } = globalThis.Immersion;
+const { LANGUAGES, AI_PROVIDERS, normLang, getSettings, saveSettings } = globalThis.Immersion;
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === 'install') {
@@ -42,9 +43,18 @@ const handlers = {
       context: String(context || ''),
       native: s.native,
       target: s.target,
-      apiKey: s.geminiKey.trim(),
-      model: s.geminiModel,
+      settings: s,
     });
+  },
+
+  /** Settings page: the chosen AI service's models (also tells the user whether their key works). */
+  async listModels({ provider }) {
+    const s = await getSettings();
+    const info = AI_PROVIDERS[provider];
+    if (!info) throw new Error('Unknown AI service.');
+    const key = (s[info.keyName] || '').trim();
+    if (!key && provider !== 'openrouter') return [];
+    return listModels(provider, key);
   },
 
   pageState({ mode, lang }, sender) {

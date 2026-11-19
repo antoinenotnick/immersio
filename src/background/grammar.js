@@ -1,11 +1,10 @@
-// Grammar tips for a highlighted sentence, written by Google's Gemini (free tier) over its REST API.
+// Grammar tips for a highlighted sentence, written by the AI service picked in Settings.
 import '../shared.js';
 import * as cache from './cache.js';
+import { generate, defaultModel } from './ai.js';
 
-const { langName } = globalThis.Immersion;
-
-const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
-const TIMEOUT_MS = 60_000;
+const { langName, AI_PROVIDERS } = globalThis.Immersion;
+const pending = new Map(); // requests in flight, so repeated clicks don't spend extra quota
 
 const SCHEMA = {
   type: 'object',
@@ -59,93 +58,59 @@ function userPrompt(text, context) {
   return prompt;
 }
 
-/** Resolves to { points: [{ snippet, title, explanation }], vocabulary: [{ term, meaning }] }. */
-export async function explainGrammar({ text, context, native, target, apiKey, model }) {
+/**
+ * Resolves to { points: [{ snippet, title, explanation }], vocabulary: [{ term, meaning }] }.
+ * `settings` supplies the AI service, its key and the chosen model.
+ */
+export async function explainGrammar({ text, context, native, target, settings }) {
+  const provider = AI_PROVIDERS[settings.aiProvider] ? settings.aiProvider : 'gemini';
+  const { label, keyName } = AI_PROVIDERS[provider];
+  const apiKey = (settings[keyName] || '').trim();
   if (!apiKey) {
-    throw Object.assign(new Error('Add a free Gemini API key in Settings to get grammar tips.'), { code: 'NO_KEY' });
+    throw Object.assign(new Error(`Add a ${label} API key in Settings to get grammar tips.`), { code: 'NO_KEY' });
   }
-  const key = `g|gemini|${model}|${native}|${target}|${text}|${context}`;
-  const [hit] = await cache.getMany([key]);
-  if (hit) return hit;
+  const model = settings.aiModels?.[provider] || (await defaultModel(provider));
+  const key = `g|${provider}|${model}|${native}|${target}|${text}|${context}`;
+  if (pending.has(key)) return pending.get(key);
 
-  const body = {
-    model,
-    system_instruction: systemPrompt(langName(native, 'en'), langName(target, 'en')),
-    input: userPrompt(text, context),
-    response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
-    generation_config: { thinking_level: 'low' }, // keep the tip snappy
-    store: false, // don't keep the conversation on Google's side
-  };
-
-  let { res, data } = await send(body, apiKey);
-  if (res.status === 400 && errorReason(data) !== 'API_KEY_INVALID') {
-    delete body.generation_config; // some models don't take a thinking level: retry with defaults
-    ({ res, data } = await send(body, apiKey));
-  }
-  if (!res.ok) throw friendlyError(res.status, data, model);
-  if (['incomplete', 'budget_exceeded', 'requires_continuation'].includes(data?.status)) {
-    throw new Error('The explanation was cut short. Try selecting less text.');
-  }
-
-  let parsed;
-  try {
-    parsed = JSON.parse(outputText(data));
-  } catch {
-    throw new Error("Gemini didn't return an explanation for this text. Try selecting a different sentence.");
-  }
-  const result = {
-    points: Array.isArray(parsed.points) ? parsed.points : [],
-    vocabulary: Array.isArray(parsed.vocabulary) ? parsed.vocabulary : [],
-  };
-  cache.putMany([[key, result]]);
-  return result;
-}
-
-async function send(body, apiKey) {
-  let res;
-  try {
-    res = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+  const job = (async () => {
+    const [hit] = await cache.getMany([key]);
+    if (hit) return hit;
+    const raw = await generate(provider, {
+      apiKey,
+      model,
+      system: systemPrompt(langName(native, 'en'), langName(target, 'en')),
+      prompt: userPrompt(text, context),
+      schema: SCHEMA,
     });
-  } catch (err) {
-    throw new Error(
-      err?.name === 'TimeoutError' ? 'Gemini took too long to answer. Try again.' : "Couldn't reach Gemini. Check your internet connection.",
-    );
+    const parsed = parseJson(raw);
+    if (!parsed) throw new Error(`${label} didn't return a usable explanation. Try again, or pick another model in Settings.`);
+    const result = {
+      points: Array.isArray(parsed.points) ? parsed.points.filter((p) => p && p.title) : [],
+      vocabulary: Array.isArray(parsed.vocabulary) ? parsed.vocabulary.filter((v) => v && v.term) : [],
+    };
+    cache.putMany([[key, result]]);
+    return result;
+  })();
+  pending.set(key, job);
+  try {
+    return await job;
+  } finally {
+    pending.delete(key);
   }
-  const data = await res.json().catch(() => null);
-  return { res, data };
 }
 
-/** The model's text: every text block in the model output after the last user input. */
-function outputText(data) {
-  if (typeof data?.output_text === 'string') return data.output_text;
-  const steps = Array.isArray(data?.steps) ? data.steps : [];
-  const parts = [];
-  for (let i = steps.length - 1; i >= 0 && steps[i].type !== 'user_input'; i--) {
-    if (steps[i].type !== 'model_output') continue;
-    const texts = (steps[i].content || []).filter((c) => c.type === 'text').map((c) => c.text ?? '');
-    parts.unshift(...texts);
+/** Parse the model's JSON, tolerating code fences or a sentence around it (common with JSON mode). */
+function parseJson(text) {
+  if (!text) return null;
+  const cleaned = text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '');
+  for (const candidate of [cleaned, cleaned.slice(cleaned.indexOf('{'), cleaned.lastIndexOf('}') + 1)]) {
+    try {
+      const value = JSON.parse(candidate);
+      if (value && typeof value === 'object') return value;
+    } catch {
+      /* try the next form */
+    }
   }
-  return parts.join('');
-}
-
-// Errors arrive as { error } or [{ error }].
-const errorOf = (data) => (Array.isArray(data) ? data[0] : data)?.error;
-const errorReason = (data) => errorOf(data)?.details?.find((d) => d.reason)?.reason;
-
-function friendlyError(status, data, model) {
-  const message = errorOf(data)?.message || `HTTP ${status}`;
-  if (errorReason(data) === 'API_KEY_INVALID' || status === 401 || status === 403) {
-    return new Error('Google rejected your Gemini API key. Check it in Settings.');
-  }
-  if (status === 429) {
-    return new Error("You've reached Gemini's free-tier limit. Wait a minute and try again (daily limits reset at midnight Pacific time).");
-  }
-  if (status === 404) return new Error(`${model} isn't available for your API key. Pick another model in Settings.`);
-  if (status === 400) return new Error(`Gemini couldn't process this request: ${message}`);
-  if (status >= 500) return new Error('Gemini is having trouble right now. Try again in a moment.');
-  return new Error(`Gemini returned an error: ${message}`);
+  return null;
 }

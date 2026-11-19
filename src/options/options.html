@@ -58,22 +58,24 @@
       <section class="card">
         <h2>Grammar tips</h2>
         <p class="hint">
-          Grammar tips are written by Google's Gemini on its free tier. Create a free API key at
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>
-          and paste it here. Only the text you ask about, plus its paragraph for context, is sent.
+          Grammar tips are written by an AI model. Pick a service, paste its API key and choose a model.
+          Only the text you ask about, plus its paragraph for context, is sent.
         </p>
         <label class="field">
-          <span>Gemini API key</span>
-          <input type="password" id="geminiKey" autocomplete="off" spellcheck="false" placeholder="AIza…" />
+          <span>AI service</span>
+          <select id="aiProvider"></select>
         </label>
+        <label class="field">
+          <span id="ai-key-label">API key</span>
+          <input type="password" id="aiKey" autocomplete="off" spellcheck="false" />
+        </label>
+        <p class="hint small"><a id="ai-key-link" target="_blank" rel="noopener">Get a key</a> · <span id="ai-note"></span></p>
         <label class="field">
           <span>Model</span>
-          <select id="geminiModel"></select>
+          <select id="aiModel"></select>
         </label>
-        <p class="hint small">
-          On the free tier, Google may use what you send to improve its products, and there's a daily request limit.
-          Keys are stored only in this browser and are sent only to the service they belong to.
-        </p>
+        <p class="hint small ai-status" id="ai-status" aria-live="polite"></p>
+        <p class="hint small">Keys are stored only in this browser and are sent only to the service they belong to.</p>
       </section>
 
       <section class="card">

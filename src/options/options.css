@@ -64,6 +64,8 @@ main {
 }
 .hint.small { margin: 0; font-size: 12px; }
 .hint a { color: var(--accent); }
+.ai-status { min-height: 1.4em; }
+.ai-status.error { color: var(--error); }
 
 .grid {
   display: grid;

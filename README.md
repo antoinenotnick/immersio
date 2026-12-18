@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="icons/icon128.png" width="96" height="96" alt="Immersion icon" />
+<img src="icons/icon128.png" width="96" height="96" alt="Immersio icon" />
 
-# Immersion
+# Immersio
 
 **Learn a language while you browse.**
 
@@ -20,7 +20,7 @@ and get grammar tips on any sentence.
 
 ## Features
 
-**🌍 Passive immersion.** Every page you visit is translated in place into the language you're learning. Only the text changes, so sites keep their layout and keep working. Text is translated as you scroll, and sentences that run across links or bold text are translated as whole sentences.
+**🌍 Passive immersio.** Every page you visit is translated in place into the language you're learning. Only the text changes, so sites keep their layout and keep working. Text is translated as you scroll, and sentences that run across links or bold text are translated as whole sentences.
 
 **👀 Peek.** Hold <kbd>Shift</kbd> over any paragraph to see it in your own language, then let go and keep reading.
 
@@ -34,7 +34,7 @@ and get grammar tips on any sentence.
 
 ## Install
 
-1. [Download this repository](https://github.com/antoinenotnick/immersion/archive/refs/heads/main.zip) and unzip it, or `git clone` it.
+1. [Download this repository](https://github.com/antoinenotnick/immersio/archive/refs/heads/main.zip) and unzip it, or `git clone` it.
 2. Open `chrome://extensions` (works in Chrome, Edge, Brave and other Chromium browsers).
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the project folder.
